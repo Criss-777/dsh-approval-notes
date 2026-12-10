@@ -1,0 +1,62 @@
+{
+  "name": "dsh-approval-notes",
+  "version": "1.0.0",
+  "description": "Renders approval notes written as `approval` code fences as a collapsible card: what will run, why it needs approval, what it touches, and how to undo it.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Criss-777",
+  "homepage": "https://github.com/Criss-777/dsh-approval-notes#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Criss-777/dsh-approval-notes.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Criss-777/dsh-approval-notes/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "dsh-web",
+    "approval",
+    "permission",
+    "card",
+    "markdown",
+    "fence",
+    "审批",
+    "权限"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "assets"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-chat"
+      ]
+    }
+  }
+}

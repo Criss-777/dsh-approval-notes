@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "审批说明卡片",
+    "description": "把写成 `approval` 代码围栏的审批说明渲染成可折叠卡片：要做什么、为什么需要批准、影响到哪、怎么撤回。",
+    "detail": "docs/DETAIL.md"
+  }
+}
