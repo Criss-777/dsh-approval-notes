@@ -21,6 +21,30 @@ window.__ModuleLoader__.load({
       for (const listener of listeners) listener(id);
     }
 
+    // Numbering mode. 'conversation' (default) numbers the notes currently
+    // rendered, so each conversation starts at 1 and switching conversations
+    // renumbers naturally; 'none' drops the number entirely.
+    const MODE_KEY = 'dsh-approval-notes:mode';
+    let mode = (function readMode() {
+      try {
+        return window.localStorage.getItem(MODE_KEY) === 'none' ? 'none' : 'conversation';
+      } catch (error) {
+        return 'conversation';
+      }
+    })();
+    const modeListeners = new Set();
+    function setMode(next) {
+      mode = next;
+      try { window.localStorage.setItem(MODE_KEY, next); } catch (error) {}
+      for (const listener of modeListeners) listener(next);
+    }
+
+    // Live register of the notes on screen, in mount (document) order.
+    const mounted = [];
+    function renumber() {
+      mounted.forEach((entry, index) => entry.set(index + 1));
+    }
+
     /** Split the fence body into a title and labelled rows. */
     function parse(code) {
       const title = { seq: '', action: '' };
@@ -79,8 +103,21 @@ window.__ModuleLoader__.load({
         return seq;
       });
       const [open, setOpen] = React.useState(true);
+      const [currentMode, setCurrentMode] = React.useState(mode);
+      const [position, setPosition] = React.useState(0);
       const touched = React.useRef(false);
       const parsed = React.useMemo(() => parse(props.code), [props.code]);
+
+      React.useEffect(() => {
+        const entry = { set: setPosition };
+        mounted.push(entry);
+        renumber();
+        return () => {
+          const index = mounted.indexOf(entry);
+          if (index >= 0) mounted.splice(index, 1);
+          renumber();
+        };
+      }, []);
 
       React.useEffect(() => {
         const listener = (nextId) => {
@@ -92,6 +129,14 @@ window.__ModuleLoader__.load({
           listeners.delete(listener);
         };
       }, [id]);
+
+      React.useEffect(() => {
+        const listener = (next) => setCurrentMode(next);
+        modeListeners.add(listener);
+        return () => {
+          modeListeners.delete(listener);
+        };
+      }, []);
 
       // Incomplete bodies would parse as noise; keep the plain code block until settled.
       if (props.streaming) return props.children;
@@ -121,7 +166,9 @@ window.__ModuleLoader__.load({
         ])
         : [];
 
-      const seqLabel = title.seq.replace(/\s+/g, '');
+      const seqLabel = title.seq !== ''
+        ? title.seq.replace(/\s+/g, '')
+        : (currentMode === 'none' ? '' : '第' + position + '次');
 
       return h('div', {
         role: 'button',
@@ -163,9 +210,20 @@ window.__ModuleLoader__.load({
           alignItems: 'baseline',
         },
       },
-      h('span', { style: CELL_GUTTER }, h('span', { style: chip }, '审批')),
+      h('span', { style: CELL_GUTTER }, h('span', {
+        style: { ...chip, cursor: 'pointer' },
+        title: currentMode === 'none'
+          ? '编号：不显示（点击改为按对话编号）'
+          : '编号：按对话编号（点击改为不显示）',
+        onClick: (event) => {
+          event.stopPropagation();
+          const next = currentMode === 'none' ? 'conversation' : 'none';
+          setCurrentMode(next);
+          setMode(next);
+        },
+      }, '审批')),
       h('span', { style: { ...CELL_LABEL, display: 'flex', alignItems: 'baseline', gap: '6px' } },
-        h('span', { style: { flex: 'none' } }, seqLabel),
+        h('span', { style: { flex: 'none' } }, seqLabel === '' ? '申请说明' : seqLabel),
         seqLabel === '' ? null : h('span', {
           style: {
             flex: '1', minWidth: 0, height: 0,
@@ -185,14 +243,62 @@ window.__ModuleLoader__.load({
       bodyCells));
     }
 
+    /** Settings page shown under Settings → 审批说明. */
+    function SettingsPage() {
+      const [current, setCurrent] = React.useState(mode);
+      React.useEffect(() => {
+        const listener = (next) => setCurrent(next);
+        modeListeners.add(listener);
+        return () => {
+          modeListeners.delete(listener);
+        };
+      }, []);
+      const choose = (next) => {
+        setCurrent(next);
+        setMode(next);
+      };
+      const option = (value, label, hint) => h('button', {
+        type: 'button',
+        onClick: () => choose(value),
+        style: {
+          flex: '1',
+          minWidth: 0,
+          textAlign: 'left',
+          padding: '10px 12px',
+          borderRadius: '8px',
+          border: '1px solid ' + (current === value ? THEME.accent : THEME.border),
+          background: current === value ? THEME.chipBg : 'transparent',
+          color: 'inherit',
+          cursor: 'pointer',
+          font: 'inherit',
+        },
+      },
+      h('div', { style: { fontWeight: 600, marginBottom: '2px' } }, label),
+      h('div', { style: { color: THEME.muted, fontSize: '0.85em' } }, hint));
+
+      return h('div', { style: { padding: '4px 0' } },
+        h('div', { style: { fontWeight: 600, marginBottom: '4px' } }, '编号方式'),
+        h('div', { style: { color: THEME.muted, fontSize: '0.85em', marginBottom: '10px' } },
+          '审批说明卡片左上角的「第 N 次」从哪里数。'),
+        h('div', { style: { display: 'flex', gap: '8px' } },
+          option('conversation', '按对话编号', '只看当前会话的卡片顺序，换会话从 1 开始'),
+          option('none', '不显示编号', '卡片只留「审批」和动作描述')));
+    }
+
     return {
       inject: ['slots'],
       apply(ctx) {
         ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
           name: 'conversation.chat.markdown.fence',
           key: 'approval',
-          id: 'dsh-approval-notes',
+          id: 'approval-notes',
         }, ApprovalNote));
+        ctx.slots.inject('settings.section', () => ctx.slots.register({
+          name: 'settings.section',
+          id: 'approval-notes',
+          order: 60,
+          label: '审批说明',
+        }, SettingsPage));
       },
     };
   },

@@ -32,16 +32,23 @@ Then enable **Approval notes** and reload the page.
 
 ````markdown
 ```approval
-第 7 次 | Short description of the action
+Short description of the action
 为什么批 | The rule or boundary that forces approval
 影响到哪 | Files, directories or services touched
 怎么撤回 | How to restore the previous state
 ```
 ````
 
-The first line becomes the header: the sequence number after the language, the description after the first `|`. Every following `key | value` line becomes a row. Spaces inside the sequence number are dropped when rendered, so `第 7 次`, `第 12 次` and `第 100 次` all fit.
+The first line is the argument: it becomes the card's title. Every following `key | value` line becomes a row. Nothing is required beyond the fence: the plugin reads the code block's text and never calls a tool.
 
-Nothing is required beyond the fence: the plugin reads the code block's text and never calls a tool.
+Numbers are not written by hand. The card numbers itself, and the mode is a switch in **Settings → 审批说明**:
+
+| Mode | Header |
+|---|---|
+| 按对话编号 (default) | `审批 · 第 3 次` — counts the notes on screen, so each conversation starts at 1 |
+| 不显示编号 | `审批 · 申请说明` — no counter at all |
+
+Clicking the `审批` chip flips the same switch from the card itself.
 
 ## Behaviour
 
@@ -60,14 +67,15 @@ Folding follows mount order, which stands in for document order. Manual state is
 - The three columns are fixed at `3em / 4em / 1fr`, so a label longer than four characters is truncated with an ellipsis
 - A note that is still streaming renders as the plain code block until it settles
 - Labels are whatever the author writes; the plugin does not translate them
+- Numbering counts the notes rendered in the current page; it is not stored per conversation
 
 ## Token cost
 
-**Zero beyond the text itself.** The plugin is a browser-side fence renderer: it registers no tool, adds no prompt section and injects nothing into a session. Everything it draws — padding, rules, folding — costs no tokens.
+**Zero beyond the text itself.** The plugin is a browser-side fence renderer: it registers no tool, adds no prompt section and injects nothing into a session. Everything it draws — padding, rules, numbering, folding — costs no tokens.
 
 ## Compatibility
 
-Tested with DeepSeek Harness `0.2.2-rc.5` on Windows. It uses only the client module loader and the `conversation.chat.markdown.fence` slot.
+Tested with DeepSeek Harness `0.2.2-rc.5` on Windows. It uses only the client module loader, the `conversation.chat.markdown.fence` slot and the `settings.section` slot.
 
 ## License
 
@@ -83,19 +91,28 @@ MIT © Criss-777
 
 ````markdown
 ```approval
-第 7 次 | 这次要做什么
+这次要做什么
 为什么批 | 被哪条规则挡住
 影响到哪 | 动到哪些文件或服务
 怎么撤回 | 怎么恢复原状
 ```
 ````
 
-第一行是标题（`第 N 次` + 一句动作描述），后面每行 `标签 | 内容` 成为一行。渲染时序号里的空格会被去掉，所以三位数也不会顶到标签。
+第一行是标题（只写动作），后面每行 `标签 | 内容` 成为一行。
+
+**编号不用手写**，卡片自己会数。模式在 **设置 → 审批说明** 里切换：
+
+| 模式 | 标题行 |
+|---|---|
+| 按对话编号（默认） | `审批 · 第 3 次` —— 数当前会话里的卡片，换会话从 1 开始 |
+| 不显示编号 | `审批 · 申请说明` —— 不显示计数 |
+
+点卡片上的「审批」胶囊也能直接切，和设置页是同一个开关。
 
 **行为**：最新一条默认展开，历史条目自动折叠成一行，点击可展开或收起；你手动展开过的不会被后续审批再折叠。折叠依据挂载顺序（等同文档顺序）。
 
 **不消耗任何 token**：插件只在浏览器端渲染围栏，不注册工具、不注入会话内容。
 
-**限制**：仅 Web 界面生效；三列宽度固定，标签超过四个字会被省略号截断；说明行仍在流式输出时先显示为普通代码块。
+**限制**：仅 Web 界面生效；三列宽度固定，标签超过四个字会被省略号截断；说明行仍在流式输出时先显示为普通代码块；编号只数当前页面已渲染的卡片，不按会话持久化。
 
 安装：侧边栏 **插件 → 添加插件**，输入 `dsh-approval-notes` 或 `github:Criss-777/dsh-approval-notes`，启用后刷新页面。
