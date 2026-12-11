@@ -71,7 +71,9 @@ Folding follows mount order, which stands in for document order. Manual state is
 
 ## Token cost
 
-**Zero beyond the text itself.** The plugin is a browser-side fence renderer: it registers no tool, adds no prompt section and injects nothing into a session. Everything it draws — padding, rules, numbering, folding — costs no tokens.
+**A small fixed prompt section.** Since 1.1.0 the Host half registers one system-prompt section describing the note format, so installing the plugin is enough — you do not have to write the rule into your own `AGENTS.md`. That section is a single stable prefix of roughly 120 tokens and is served from the prompt cache after the first request.
+
+Everything the card draws — padding, rules, numbering, folding — costs no tokens: the rendering is browser-side and registers no tool.
 
 ## Compatibility
 
@@ -111,7 +113,7 @@ MIT © Criss-777
 
 **行为**：最新一条默认展开，历史条目自动折叠成一行，点击可展开或收起；你手动展开过的不会被后续审批再折叠。折叠依据挂载顺序（等同文档顺序）。
 
-**不消耗任何 token**：插件只在浏览器端渲染围栏，不注册工具、不注入会话内容。
+**token 成本**：1.1.0 起，Host 侧会注册一段系统提示，说明围栏格式——**装了插件就够，不用自己往 `AGENTS.md` 里写规则**。这段是稳定前缀，约 120 token，首次请求后走提示词缓存。卡片本身的绘制（对齐、引导线、编号、折叠）不消耗 token。
 
 **限制**：仅 Web 界面生效；三列宽度固定，标签超过四个字会被省略号截断；说明行仍在流式输出时先显示为普通代码块；编号只数当前页面已渲染的卡片，不按会话持久化。
 
