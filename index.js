@@ -11,6 +11,9 @@ const NOTE = [
   'usual labels: 为什么批 / 影响到哪 / 怎么撤回 (four characters each);',
   'do not write a sequence number — the viewer numbers the notes itself;',
   'keep every line short enough not to wrap.',
+  'A call that carries a justification argument must put the same facts, condensed, into that argument: it becomes the approval prompt title, and the tool prefixes an English "escalate sandbox to …:" that cannot be removed.',
+  'Write a fresh block for every call. Retries, a batch of several calls, and repeated escalations each need their own block; never write "same as above" or refer to an earlier note.',
+  'Some tools, plugin_manager for example, generate English approval text that cannot be changed, so the chat note must carry the explanation.',
 ].join('\n')
 
 /** Register the note-format section with the system prompt. */
