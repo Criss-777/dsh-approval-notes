@@ -6,7 +6,7 @@ export const inject = ['systemPrompt']
 
 const NOTE = [
   'Approval notes: before any operation that may need the user\'s approval (writing outside the workspace, running a command outside it, or anything that triggers a permission prompt), write one `approval` fenced block in the same message, immediately before the call:',
-  'first line — one sentence saying what this request will do;',
+  'first line — one sentence saying what this request will do; it must not contain a "|" character;',
   'then one line per field, `label | value`;',
   'usual labels: 为什么批 / 影响到哪 / 怎么撤回 (four characters each);',
   'do not write a sequence number — the viewer numbers the notes itself;',

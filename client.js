@@ -106,7 +106,16 @@ window.__ModuleLoader__.load({
       const [currentMode, setCurrentMode] = React.useState(mode);
       const [position, setPosition] = React.useState(0);
       const touched = React.useRef(false);
-      const parsed = React.useMemo(() => parse(props.code), [props.code]);
+      const parsed = React.useMemo(() => {
+        const result = parse(props.code);
+        // Older notes label the action row instead of using a bare title line;
+        // promote it so the header never ends up empty.
+        if (result.title.action === '' && result.rows.length > 0
+          && /^(做什么事|做什么|动作|本次操作)$/.test(result.rows[0].key)) {
+          result.title.action = result.rows.shift().value;
+        }
+        return result;
+      }, [props.code]);
 
       React.useEffect(() => {
         const entry = { set: setPosition };
