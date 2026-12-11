@@ -1,2 +1,23 @@
-/** Host-side entry; the plugin is display-only and contributes no Host behavior. */
-export function apply() {}
+/**
+ * Host half: teach the agent the note format so installing this plugin is enough.
+ * The rendering itself lives in client.js; this section only describes what to write.
+ */
+export const inject = ['systemPrompt']
+
+const NOTE = [
+  'Approval notes: before any operation that may need the user\'s approval (writing outside the workspace, running a command outside it, or anything that triggers a permission prompt), write one `approval` fenced block in the same message, immediately before the call:',
+  'first line — one sentence saying what this request will do;',
+  'then one line per field, `label | value`;',
+  'usual labels: 为什么批 / 影响到哪 / 怎么撤回 (four characters each);',
+  'do not write a sequence number — the viewer numbers the notes itself;',
+  'keep every line short enough not to wrap.',
+].join('\n')
+
+/** Register the note-format section with the system prompt. */
+export function apply(ctx) {
+  ctx.systemPrompt.section({
+    name: 'approval-notes',
+    order: 800,
+    text: NOTE,
+  })
+}
