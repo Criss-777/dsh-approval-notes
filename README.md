@@ -1,6 +1,6 @@
 # dsh-approval-notes
 
-Approval notes as a collapsible card — for the DeepSeek Harness chat.
+中文名 **审批说明**。Renders approval notes as a collapsible card — for the DeepSeek Harness chat.
 
 [中文说明](#中文) · [Install](#install) · [Fence format](#fence-format) · [Behaviour](#behaviour) · [Limitations](#limitations)
 

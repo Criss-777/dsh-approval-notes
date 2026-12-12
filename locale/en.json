@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Approval notes",
-    "description": "Renders approval notes written as `approval` code fences as a collapsible card: what will run, why it needs approval, what it touches, and how to undo it.",
+    "description": "Renders an `approval` code fence as a collapsible card showing what will run, why it needs approval, what it touches and how to undo it; the newest note stays open and earlier ones fold away. The plugin teaches the agent that format through the system prompt, so installing it is enough.",
     "detail": "docs/DETAIL.en.md"
   }
 }
