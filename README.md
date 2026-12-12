@@ -48,7 +48,9 @@ Numbers are not written by hand. The card numbers itself, and the mode is a swit
 | 按对话编号 (default) | `审批 · 第 3 次` — counts the notes on screen, so each conversation starts at 1 |
 | 不显示编号 | `审批 · 申请说明` — no counter at all |
 
-Clicking the `审批` chip flips the same switch from the card itself.
+The same settings page carries a **card language** switch: 中文 shows `审批 / 第3次 / 申请说明`, English shows `Approval / #3 / Note`. The labels inside a note follow the language of the conversation, so an English user writes `Why | Impact | Undo` and a Chinese user writes `为什么批 | 影响到哪 | 怎么撤回`. The settings page translates too; only the sidebar entry keeps its Chinese name 审批说明.
+
+Clicking the `审批` chip flips the numbering switch from the card itself.
 
 ## Behaviour
 

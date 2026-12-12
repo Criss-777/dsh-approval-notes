@@ -39,6 +39,54 @@ window.__ModuleLoader__.load({
       for (const listener of modeListeners) listener(next);
     }
 
+    // Card chrome language. Chips and placeholders follow this; the labels the
+    // agent writes follow the conversation's own language (see index.js).
+    const LANG_KEY = 'dsh-approval-notes:lang';
+    let lang = (function readLang() {
+      try {
+        return window.localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'zh';
+      } catch (error) {
+        return 'zh';
+      }
+    })();
+    const langListeners = new Set();
+    function setLang(next) {
+      lang = next;
+      try { window.localStorage.setItem(LANG_KEY, next); } catch (error) {}
+      for (const listener of langListeners) listener(next);
+    }
+    const TEXT = {
+      zh: {
+        chip: '审批', note: '申请说明', num: (n) => '第' + n + '次', grid: '3em 4em 1fr',
+        numberingHeading: '编号方式',
+        numberingHint: '审批说明卡片左上角的「第 N 次」从哪里数。',
+        optConversation: '按对话编号',
+        optConversationHint: '只看当前会话的卡片顺序，换会话从 1 开始',
+        optNone: '不显示编号',
+        optNoneHint: '卡片只留「审批」和动作描述',
+        heading: '卡片语言',
+        hint: '只影响卡片上的字，说明里的标签跟随对话语言。',
+        langZhHint: '胶囊显示「审批」',
+        langEnHint: 'Chip shows “Approval”',
+      },
+      en: {
+        chip: 'Approval', note: 'Note', num: (n) => '#' + n, grid: '5.4em 4em 1fr',
+        numberingHeading: 'Numbering',
+        numberingHint: 'Where the “第 N 次” counter in the card header comes from.',
+        optConversation: 'Per conversation',
+        optConversationHint: 'Counts the cards in the current conversation; a new conversation starts at 1.',
+        optNone: 'No number',
+        optNoneHint: 'The card shows only the tag and the action.',
+        heading: 'Card language',
+        hint: 'Only the card chrome; the note labels follow the conversation language.',
+        langZhHint: 'Chip shows “审批”',
+        langEnHint: 'Chip shows “Approval”',
+      },
+    };
+    function t() {
+      return TEXT[lang] || TEXT.zh;
+    }
+
     // Live register of the notes on screen, in mount (document) order.
     const mounted = [];
     function renumber() {
@@ -104,6 +152,7 @@ window.__ModuleLoader__.load({
       });
       const [open, setOpen] = React.useState(true);
       const [currentMode, setCurrentMode] = React.useState(mode);
+      const [currentLang, setCurrentLang] = React.useState(lang);
       const [position, setPosition] = React.useState(0);
       const touched = React.useRef(false);
       const parsed = React.useMemo(() => {
@@ -147,6 +196,14 @@ window.__ModuleLoader__.load({
         };
       }, []);
 
+      React.useEffect(() => {
+        const listener = (next) => setCurrentLang(next);
+        langListeners.add(listener);
+        return () => {
+          langListeners.delete(listener);
+        };
+      }, []);
+
       // Incomplete bodies would parse as noise; keep the plain code block until settled.
       if (props.streaming) return props.children;
       const { title, rows } = parsed;
@@ -177,7 +234,7 @@ window.__ModuleLoader__.load({
 
       const seqLabel = title.seq !== ''
         ? title.seq.replace(/\s+/g, '')
-        : (currentMode === 'none' ? '' : '第' + position + '次');
+        : (currentMode === 'none' ? '' : t().num(position));
 
       return h('div', {
         role: 'button',
@@ -214,7 +271,7 @@ window.__ModuleLoader__.load({
           flex: '1',
           minWidth: 0,
           display: 'grid',
-          gridTemplateColumns: '3em 4em 1fr',
+          gridTemplateColumns: t().grid,
           rowGap: '6px',
           alignItems: 'baseline',
         },
@@ -230,9 +287,9 @@ window.__ModuleLoader__.load({
           setCurrentMode(next);
           setMode(next);
         },
-      }, '审批')),
+      }, t().chip)),
       h('span', { style: { ...CELL_LABEL, display: 'flex', alignItems: 'baseline', gap: '6px' } },
-        h('span', { style: { flex: 'none' } }, seqLabel === '' ? '申请说明' : seqLabel),
+        h('span', { style: { flex: 'none' } }, seqLabel === '' ? t().note : seqLabel),
         seqLabel === '' ? null : h('span', {
           style: {
             flex: '1', minWidth: 0, height: 0,
@@ -255,6 +312,7 @@ window.__ModuleLoader__.load({
     /** Settings page shown under Settings → 审批说明. */
     function SettingsPage() {
       const [current, setCurrent] = React.useState(mode);
+      const [currentLang, setCurrentLang] = React.useState(lang);
       React.useEffect(() => {
         const listener = (next) => setCurrent(next);
         modeListeners.add(listener);
@@ -262,21 +320,32 @@ window.__ModuleLoader__.load({
           modeListeners.delete(listener);
         };
       }, []);
+      React.useEffect(() => {
+        const listener = (next) => setCurrentLang(next);
+        langListeners.add(listener);
+        return () => {
+          langListeners.delete(listener);
+        };
+      }, []);
       const choose = (next) => {
         setCurrent(next);
         setMode(next);
       };
-      const option = (value, label, hint) => h('button', {
+      const pickLang = (next) => {
+        setCurrentLang(next);
+        setLang(next);
+      };
+      const button = (selected, onPick, label, hint) => h('button', {
         type: 'button',
-        onClick: () => choose(value),
+        onClick: onPick,
         style: {
           flex: '1',
           minWidth: 0,
           textAlign: 'left',
           padding: '10px 12px',
           borderRadius: '8px',
-          border: '1px solid ' + (current === value ? THEME.accent : THEME.border),
-          background: current === value ? THEME.chipBg : 'transparent',
+          border: '1px solid ' + (selected ? THEME.accent : THEME.border),
+          background: selected ? THEME.chipBg : 'transparent',
           color: 'inherit',
           cursor: 'pointer',
           font: 'inherit',
@@ -284,14 +353,21 @@ window.__ModuleLoader__.load({
       },
       h('div', { style: { fontWeight: 600, marginBottom: '2px' } }, label),
       h('div', { style: { color: THEME.muted, fontSize: '0.85em' } }, hint));
+      const option = (value, label, hint) => button(current === value, () => choose(value), label, hint);
+      const langOption = (value, label, hint) => button(currentLang === value, () => pickLang(value), label, hint);
 
       return h('div', { style: { padding: '4px 0' } },
-        h('div', { style: { fontWeight: 600, marginBottom: '4px' } }, '编号方式'),
+        h('div', { style: { fontWeight: 600, marginBottom: '4px' } }, t().numberingHeading),
         h('div', { style: { color: THEME.muted, fontSize: '0.85em', marginBottom: '10px' } },
-          '审批说明卡片左上角的「第 N 次」从哪里数。'),
+          t().numberingHint),
+        h('div', { style: { display: 'flex', gap: '8px', marginBottom: '18px' } },
+          option('conversation', t().optConversation, t().optConversationHint),
+          option('none', t().optNone, t().optNoneHint)),
+        h('div', { style: { fontWeight: 600, marginBottom: '4px' } }, t().heading),
+        h('div', { style: { color: THEME.muted, fontSize: '0.85em', marginBottom: '10px' } }, t().hint),
         h('div', { style: { display: 'flex', gap: '8px' } },
-          option('conversation', '按对话编号', '只看当前会话的卡片顺序，换会话从 1 开始'),
-          option('none', '不显示编号', '卡片只留「审批」和动作描述')));
+          langOption('zh', '中文', t().langZhHint),
+          langOption('en', 'English', t().langEnHint)));
     }
 
     return {
